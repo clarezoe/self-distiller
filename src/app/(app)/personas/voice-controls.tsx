@@ -24,8 +24,13 @@ export function VoiceControls({
   const [showProfile, setShowProfile] = useState(false);
   const [samples, setSamples] = useState("");
   const [mode, setMode] = useState<"add" | "replace">("replace");
-  const [pending, setPending] = useState<null | "distill" | "clear">(null);
+  const [pending, setPending] = useState<null | "distill" | "clear" | "read">(null);
   const [err, setErr] = useState<string | null>(null);
+  // "From a chat export": the files stay in this component's state only for the request, like pasted samples.
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatFiles, setChatFiles] = useState<Array<{ content: string; spaceName: string }>>([]);
+  const [chatPeople, setChatPeople] = useState<Array<{ key: string; name: string; count: number }> | null>(null);
+  const [chatKey, setChatKey] = useState("");
   const trimmedLen = samples.trim().length;
   const tooShort = trimmedLen > 0 && trimmedLen < VOICE_MIN;
   const canSubmit = trimmedLen >= VOICE_MIN && trimmedLen <= VOICE_MAX;
@@ -57,6 +62,67 @@ export function VoiceControls({
     }
   }
 
+  function resetChat() {
+    setChatOpen(false);
+    setChatFiles([]);
+    setChatPeople(null);
+    setChatKey("");
+  }
+
+  async function pickChatFiles(list: FileList | null) {
+    setChatPeople(null);
+    setChatKey("");
+    const files = await Promise.all(
+      Array.from(list ?? []).map(async (f) => ({ content: await f.text(), spaceName: f.name.replace(/\.json$/i, "") })),
+    );
+    setChatFiles(files.filter((f) => f.content.trim()));
+  }
+
+  async function readChatPeople() {
+    setErr(null);
+    setPending("read");
+    try {
+      const res = await fetch("/api/import/google-chat/parse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId, files: chatFiles }),
+      });
+      if (!res.ok) throw new Error(await readError(res, t("errChatRead")));
+      const data = (await res.json()) as { participants: Array<{ key: string; name: string; count: number }> };
+      setChatPeople(data.participants);
+      setChatKey(data.participants[0]?.key ?? "");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : tCommon("somethingWrong"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function distillChat() {
+    setErr(null);
+    setPending("distill");
+    try {
+      const res = await fetch(`${base}-chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId, participantKey: chatKey, files: chatFiles, mode }),
+      });
+      if (!res.ok) throw new Error(await readError(res, t("errVoiceDistill")));
+      const data = (await res.json()) as { persona: Persona };
+      onUpdated({
+        ...persona,
+        voiceProfile: data.persona.voiceProfile,
+        voiceDistilledAt: data.persona.voiceDistilledAt,
+        voiceSampleChars: data.persona.voiceSampleChars,
+      });
+      resetChat();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : tCommon("somethingWrong"));
+    } finally {
+      setPending(null);
+    }
+  }
+
   async function clear() {
     setErr(null);
     setPending("clear");
@@ -78,7 +144,13 @@ export function VoiceControls({
   const profileChars = persona.voiceSampleChars;
   // Live counter level: in add mode the new text counts on top of what is already distilled.
   const draftLevel = voiceEvidenceLevel(trimmedLen + (mode === "add" && persona.voiceProfile ? profileChars : 0));
+  const openChat = () => {
+    setEditing(false);
+    setMode(persona.voiceProfile ? "add" : "replace");
+    setChatOpen((v) => !v);
+  };
   const openEditor = (m: "add" | "replace") => {
+    setChatOpen(false);
     if (editing && mode === m) {
       setEditing(false);
       return;
@@ -106,14 +178,22 @@ export function VoiceControls({
             <button type="button" className={linkBtn} onClick={() => openEditor("replace")} disabled={busy}>
               {t("reDistillVoice")}
             </button>
+            <button type="button" className={linkBtn} onClick={openChat} disabled={busy}>
+              {t("fromChat")}
+            </button>
             <button type="button" className={`${linkBtn} text-red-600`} onClick={clear} disabled={busy}>
               {t("clearVoice")}
             </button>
           </>
         ) : (
-          <button type="button" className={linkBtn} onClick={() => openEditor("replace")} disabled={busy}>
-            {t("distillVoice")}
-          </button>
+          <>
+            <button type="button" className={linkBtn} onClick={() => openEditor("replace")} disabled={busy}>
+              {t("distillVoice")}
+            </button>
+            <button type="button" className={linkBtn} onClick={openChat} disabled={busy}>
+              {t("fromChat")}
+            </button>
+          </>
         )}
       </div>
 
@@ -163,6 +243,54 @@ export function VoiceControls({
               {t("cancel")}
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {chatOpen ? (
+        <div className="space-y-2">
+          <label className="block text-xs">
+            <span className="mb-1 block text-neutral-500">{t("chatFilesLabel")}</span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              multiple
+              className="block w-full text-base"
+              onChange={(e) => void pickChatFiles(e.target.files)}
+              disabled={busy}
+            />
+          </label>
+          <p className="text-xs text-neutral-400">{t("chatHelp")}</p>
+          {chatPeople === null ? (
+            <button type="button" className={`${btnSecondary} min-h-11`} onClick={readChatPeople} disabled={busy || chatFiles.length === 0}>
+              {pending === "read" ? t("chatReading") : t("chatReadFiles")}
+            </button>
+          ) : chatPeople.length === 0 ? (
+            <p className="text-xs text-amber-600">{t("chatNoParticipants")}</p>
+          ) : (
+            <>
+              <label className="block text-xs">
+                <span className="mb-1 block text-neutral-500">{t("chatPick")}</span>
+                <select
+                  className="min-h-11 w-full rounded-md border border-neutral-300 px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-950"
+                  value={chatKey}
+                  onChange={(e) => setChatKey(e.target.value)}
+                  disabled={busy}
+                >
+                  {chatPeople.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {t("chatParticipant", { name: p.name, count: p.count })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className={`${btnSecondary} min-h-11`} onClick={distillChat} disabled={busy || !chatKey}>
+                {pending === "distill" ? t("distillingVoice") : t("chatDistill")}
+              </button>
+            </>
+          )}
+          <button type="button" className={`${btnSecondary} ml-2 min-h-11`} onClick={resetChat} disabled={pending !== null}>
+            {t("cancel")}
+          </button>
         </div>
       ) : null}
 
