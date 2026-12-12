@@ -288,7 +288,7 @@
     "chatReadFiles": "Read participants",
     "chatReading": "Reading…",
     "chatPick": "Whose voice?",
-    "chatParticipant": "{name} ({count} messages)",
+    "chatParticipant": "{name} ({count, plural, one {# message} other {# messages}})",
     "chatNoParticipants": "No participants found in these files.",
     "chatDistill": "Distill this person's voice",
     "errChatRead": "Could not read the export",

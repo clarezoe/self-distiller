@@ -55,6 +55,13 @@ describe("distillPersonaVoiceFromChat", () => {
     expect(Object.keys(saved).sort()).toEqual(["voiceDistilledAt", "voiceProfile", "voiceSampleChars"]);
   });
 
+  it("keeps the participant's name and email out of the stored profile and the prompt", async () => {
+    const named = [{ content: { messages: long("dave").map((m) => ({ ...m, creator: { name: "Dave Daveson", email: "dave.secret@corp.example" } })) } }];
+    await distillPersonaVoiceFromChat("pr1", "p1", named, "email:dave.secret@corp.example", "u1");
+    expect(JSON.stringify(db.updates[0])).not.toMatch(/Daveson|dave\.secret|corp\.example/);
+    expect(JSON.stringify(db.runs[0].messages)).not.toMatch(/Daveson|dave\.secret|corp\.example/);
+  });
+
   it("rejects a participant that is not in the export, without calling the LLM", async () => {
     await expect(distillPersonaVoiceFromChat("pr1", "p1", files, "email:ghost@x.com", "u1")).rejects.toThrow("Participant not found in the export.");
     expect(db.runs).toHaveLength(0);
