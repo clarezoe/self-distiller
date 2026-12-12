@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { runAgent } from "@/lib/llm";
+import { parseGoogleChat, type GoogleChatFileInput } from "@/lib/import/google-chat";
+import { chatSourceLine, extractParticipantSamples } from "@/lib/import/google-chat-voice";
 import {
   buildPersonaVoiceDistillerMessages,
   formatVoiceProfile,
@@ -111,7 +113,15 @@ export function parseDistillMode(mode: unknown): { ok: true; value: DistillMode 
 // Distill the persona's speaking style from pasted messages (LLM) and store ONLY the
 // resulting profile. Raw samples are never persisted: not on the persona, and the LLM call
 // log request is redacted. Scoped by projectId (caller passes a user-owned project).
-export async function distillPersonaVoice(projectId: string, personaId: string, samples: string, userId: string, mode: DistillMode = "replace") {
+export async function distillPersonaVoice(
+  projectId: string,
+  personaId: string,
+  samples: string,
+  userId: string,
+  mode: DistillMode = "replace",
+  // Provenance line(s) for the profile, e.g. "Source: Google Chat export, ...". Kept with the profile.
+  sourceLine?: string,
+) {
   const validated = validateVoiceSamples(samples);
   if (!validated.ok) throw new Error(validated.error);
 
@@ -137,10 +147,13 @@ export async function distillPersonaVoice(projectId: string, personaId: string, 
     redactRequest: true,
   });
 
-  const voiceProfile = result.parsed ? formatVoiceProfile(result.parsed) : "";
-  if (!voiceProfile) {
+  const formatted = result.parsed ? formatVoiceProfile(result.parsed) : "";
+  if (!formatted) {
     throw new Error("Distiller returned no voice profile. Try again or check the model/credential.");
   }
+  // add mode keeps the provenance lines of what it merges into; the LLM output does not carry them.
+  const kept = merging ? sourceLines(existingProfile) : [];
+  const voiceProfile = [formatted, ...kept, ...(sourceLine ? [sourceLine] : [])].join("\n");
 
   const updated = await prisma.interviewerPersona.updateMany({
     where: { id: personaId, projectId },
@@ -153,6 +166,28 @@ export async function distillPersonaVoice(projectId: string, personaId: string, 
   });
   if (updated.count === 0) throw new Error("Persona not found");
   return prisma.interviewerPersona.findFirstOrThrow({ where: { id: personaId, projectId } });
+}
+
+// Pure: the "Source: ..." provenance lines of a stored profile.
+export function sourceLines(profile: string | null): string[] {
+  return (profile ?? "").split("\n").filter((l) => l.startsWith("Source: "));
+}
+
+// Distill a persona's voice from ONE participant's lines in a Google Chat export the user uploaded
+// (GitHub #15, slice 2). The export is parsed in memory, only the chosen participant's lines go to the
+// existing distiller, and nothing but the resulting profile (with a provenance line) is stored.
+export async function distillPersonaVoiceFromChat(
+  projectId: string,
+  personaId: string,
+  files: GoogleChatFileInput[],
+  participantKey: string,
+  userId: string,
+  mode: DistillMode = "replace",
+) {
+  const parsed = parseGoogleChat(files);
+  const picked = extractParticipantSamples(parsed, participantKey);
+  if (!picked) throw new Error("Participant not found in the export.");
+  return distillPersonaVoice(projectId, personaId, picked.samples, userId, mode, chatSourceLine(picked));
 }
 
 // Scoped clear: go back to description-only.
