@@ -3,13 +3,12 @@ import {
   isAllowedEmail,
   isSignInAllowed,
   parseAllowlist,
-  DEFAULT_ALLOWLIST,
 } from "@/lib/allowlist";
 
 describe("parseAllowlist", () => {
-  it("falls back to the default when env is undefined or empty", () => {
-    expect(parseAllowlist(undefined)).toEqual([DEFAULT_ALLOWLIST]);
-    expect(parseAllowlist("")).toEqual([DEFAULT_ALLOWLIST]);
+  it("is empty when env is undefined or empty", () => {
+    expect(parseAllowlist(undefined)).toEqual([]);
+    expect(parseAllowlist("")).toEqual([]);
   });
 
   it("splits, trims, and lowercases", () => {
@@ -22,11 +21,11 @@ describe("parseAllowlist", () => {
 });
 
 describe("isAllowedEmail", () => {
-  const allow = "clarezoe@gmx.com, owner@distill.me";
+  const allow = "alice@example.com, owner@distill.me";
 
   it("allows a listed email case-insensitively", () => {
-    expect(isAllowedEmail("clarezoe@gmx.com", allow)).toBe(true);
-    expect(isAllowedEmail("Clarezoe@GMX.com", allow)).toBe(true);
+    expect(isAllowedEmail("alice@example.com", allow)).toBe(true);
+    expect(isAllowedEmail("Alice@Example.com", allow)).toBe(true);
     expect(isAllowedEmail("  owner@distill.me  ", allow)).toBe(true);
   });
 
@@ -41,8 +40,8 @@ describe("isAllowedEmail", () => {
     expect(isAllowedEmail("   ", allow)).toBe(false);
   });
 
-  it("uses the default allowlist when env is unset", () => {
-    expect(isAllowedEmail("clarezoe@gmx.com", undefined)).toBe(true);
+  it("allows nobody when env is unset or empty", () => {
+    expect(isAllowedEmail("alice@example.com", "")).toBe(false);
     expect(isAllowedEmail("someone@else.com", undefined)).toBe(false);
   });
 });

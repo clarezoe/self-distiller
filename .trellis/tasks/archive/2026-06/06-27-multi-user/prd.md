@@ -40,7 +40,7 @@ Generalize the single-owner app to multi-user with **invite-only** auth and **pe
 - [ ] Owner can invite an email; that email can sign in via magic link; a non-invited, non-user email is rejected.
 - [ ] An invited user gets their own empty project/data — cannot see the owner's data (and vice versa).
 - [ ] Per-user persona token: each user generates their own; `/api/persona` with user A's token returns A's persona, not the owner's. Env token still resolves to the owner (back-compat).
-- [ ] Existing data stays owned by the current owner (clarezoe@gmx.com); migration is additive/nullable.
+- [ ] Existing data stays owned by the current owner (owner@example.com); migration is additive/nullable.
 - [ ] `pnpm typecheck`, `lint`, `build`, `test` green; pure helpers (allowlist resolver, persona token hashing/resolution) unit-tested.
 
 ## Invariants / notes

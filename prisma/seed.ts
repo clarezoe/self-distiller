@@ -9,7 +9,8 @@ const prisma = new PrismaClient({
 async function main() {
   // Magic-link auth (GitHub #9): no password needed. Owner is the allowlisted
   // address that owns all migrated data.
-  const email = process.env.OWNER_EMAIL ?? "clarezoe@gmx.com";
+  const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+  if (!email) throw new Error("Set OWNER_EMAIL before running the seed.");
 
   const user = await prisma.user.upsert({
     where: { email },

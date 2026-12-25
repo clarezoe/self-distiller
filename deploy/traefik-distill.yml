@@ -1,4 +1,4 @@
-# Traefik dynamic config for distill.feifeiecom.com.
+# Traefik dynamic config for distill.example.com.
 # Copy to /etc/dokploy/traefik/dynamic/distill.yml on the box (Traefik file
 # provider hot-reloads it). Routes to the swarm service distill_app:3000 on
 # dokploy-network. Names are distill-prefixed so nothing collides with other apps.
@@ -10,7 +10,7 @@ http:
         permanent: true
   routers:
     distill-router-web:
-      rule: Host(`distill.feifeiecom.com`)
+      rule: Host(`distill.example.com`)
       service: distill-service
       middlewares:
         - distill-redirect-to-https
@@ -18,7 +18,7 @@ http:
         - web
       priority: 100
     distill-router-websecure:
-      rule: Host(`distill.feifeiecom.com`)
+      rule: Host(`distill.example.com`)
       service: distill-service
       entryPoints:
         - websecure

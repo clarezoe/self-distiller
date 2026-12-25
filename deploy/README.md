@@ -1,6 +1,6 @@
-# Deploy — feifeiecom VPS (managed by Dokploy)
+# Deploy — VPS managed by Dokploy
 
-Live: **https://distill.feifeiecom.com** (magic-link login, allowlist `clarezoe@gmx.com`).
+Magic-link login; allowed addresses come from `AUTH_ALLOWLIST`. Host names below are examples.
 
 **Managed by Dokploy** (project "Self Distiller"): app `distill-app` (github source
 `clarezoe/self-distiller`, Dockerfile build) + Postgres `distill-db`, on the
@@ -15,6 +15,9 @@ Live: **https://distill.feifeiecom.com** (magic-link login, allowlist `clarezoe@
 Managed in the Dokploy UI (app → Environment). Includes DATABASE_URL (→ `distill-db`),
 AUTH_SECRET, ENCRYPTION_KEY (reused from the original deploy so stored LLM creds
 decrypt), AUTH_ALLOWLIST, SMTP_* (magic-link). Not in git.
+
+`AUTH_ALLOWLIST` has no default in the code. If it is unset, only existing users and
+invited addresses can sign in, so set it before the first deploy.
 
 ## Data
 Postgres `distill-db` (Dokploy-managed). Backups: `~/Downloads/distill-backups/` (local)
@@ -31,7 +34,7 @@ The Dockerfile runs `node server.js` only — it does NOT run `prisma migrate de
 After pushing a migration, apply it to the Dokploy Postgres manually:
 ```
 # get the postgres container (appName from Dokploy → distill-db)
-ssh feifeiecom 'docker exec -i <pg-container> psql -U distill -d distill_me' < prisma/migrations/<ts>/migration.sql
+ssh my-vps 'docker exec -i <pg-container> psql -U distill -d distill_me' < prisma/migrations/<ts>/migration.sql
 # then record it so prisma stays consistent:
 #   INSERT INTO "_prisma_migrations"(id,checksum,finished_at,migration_name,started_at,applied_steps_count)
 #   VALUES (gen_random_uuid()::text,'<sha256 of migration.sql>',now(),'<ts>_<name>',now(),1);

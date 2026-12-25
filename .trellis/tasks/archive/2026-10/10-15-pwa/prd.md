@@ -7,7 +7,7 @@
 ## What I already know
 
 - 用户原话：“我要手机pwa 版，现在手机打开操作起来费劲，重新设计一下”。
-- 项目：`clarezoe/self-distiller`；线上地址：https://distill.feifeiecom.com。
+- 项目：`clarezoe/self-distiller`；线上地址：https://distill.example.com。
 - 当前工作树 main，任务创建前仅有未跟踪的 `.claude/settings.local.json`，不得覆盖。
 - package.json 使用 Next.js 16.2.9、React 19.2.4、Tailwind 4，并有 Serwist 9.5.11。
 - 现有 app shell 在 `src/app/(app)/layout.tsx` 用固定 240px 侧栏列出 9 个导航项，主内容固定 `p-8`；未看到移动导航断点。页面详细内容与实际手机表现仍待逐项核查。
