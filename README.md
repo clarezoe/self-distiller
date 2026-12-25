@@ -40,7 +40,7 @@ openssl rand -base64 32   # AUTH_SECRET
 openssl rand -hex 32      # ENCRYPTION_KEY (32 bytes)
 ```
 
-Sign in with `OWNER_EMAIL` / `OWNER_PASSWORD` from `.env`.
+Set `OWNER_EMAIL` in `.env` (the seed needs it) and add the same address to `AUTH_ALLOWLIST`. Sign in with a magic link.
 
 > If you point `DATABASE_URL` at the Docker Postgres, use host port **5433**; if at a local Homebrew Postgres, use **5432**.
 

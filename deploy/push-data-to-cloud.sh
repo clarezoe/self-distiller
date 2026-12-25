@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One-shot: push the LOCAL dev database up to the cloud (feifeiecom) instance.
+# One-shot: push the LOCAL dev database up to the cloud instance.
 #
 # Use only if you distilled something locally and want it on the cloud. Normally
-# you just use https://distill.feifeiecom.com directly from any machine — the
+# you just use https://distill.example.com directly from any machine — the
 # cloud is the single source of truth, so there is nothing to "sync".
 #
 # This OVERWRITES the cloud data with your local data (clean reload). Make sure
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 LOCAL_DB="${LOCAL_DB:-distill_me}"
-SSH_HOST="${SSH_HOST:-feifeiecom}"
+SSH_HOST="${SSH_HOST:-my-vps}"
 
 echo "Local → cloud DB push. This OVERWRITES cloud data with local."
 read -r -p "Continue? [y/N] " ok
@@ -31,4 +31,4 @@ pg_dump --no-owner --no-privileges --clean --if-exists "$LOCAL_DB" \
 
 echo "Restarting the cloud app…"
 ssh -o ConnectTimeout=8 "$SSH_HOST" 'docker service update --force distill_app >/dev/null 2>&1 && echo restarted'
-echo "Done. Verify: https://distill.feifeiecom.com"
+echo "Done. Verify: https://distill.example.com"

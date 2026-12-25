@@ -2,14 +2,12 @@
 // set of addresses configured via AUTH_ALLOWLIST (comma-separated). Pure helper
 // so it can be unit-tested without Auth.js / DB.
 
-export const DEFAULT_ALLOWLIST = "clarezoe@gmx.com";
-
 /**
  * Parse a comma-separated allowlist env value into a normalized set of emails.
- * Trims whitespace, lowercases, drops empties.
+ * Trims whitespace, lowercases, drops empties. Unset or empty allows nobody.
  */
 export function parseAllowlist(allowlistEnv: string | undefined): string[] {
-  return (allowlistEnv || DEFAULT_ALLOWLIST)
+  return (allowlistEnv ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e.length > 0);

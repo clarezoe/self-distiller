@@ -1,4 +1,4 @@
-# Docker Swarm stack for self-host deploy on feifeiecom (Dokploy box).
+# Docker Swarm stack for self-host deploy (Dokploy box).
 # Joins the existing `dokploy-network` overlay so Traefik can route to it.
 # Secrets come from the shell env at deploy time (set -a; source .env.deploy):
 #   PGPASS, AUTH_SECRET, ENCRYPTION_KEY
@@ -27,7 +27,7 @@ services:
     environment:
       DATABASE_URL: postgresql://distill:${PGPASS}@distill_postgres:5432/distill_me?schema=public
       AUTH_SECRET: ${AUTH_SECRET}
-      AUTH_URL: https://distill.feifeiecom.com
+      AUTH_URL: https://distill.example.com
       AUTH_TRUST_HOST: "true"
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       AUTH_ALLOWLIST: ${AUTH_ALLOWLIST}

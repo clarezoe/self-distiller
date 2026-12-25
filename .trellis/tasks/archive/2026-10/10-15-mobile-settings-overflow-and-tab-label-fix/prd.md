@@ -5,7 +5,7 @@
 1. Settings page scrolls horizontally on iPhone. Left edge of content is cut off
    ("Distiller", "Default provider & model" clipped). Cause: credential row
    `src/app/(app)/settings/page.tsx:164` is `flex items-center gap-2` with no wrap;
-   long base URL (`https://swedeapi.feifeiecom.com/v1`) plus "key stored (encrypted)"
+   long base URL (`https://api.example.com/v1`) plus "key stored (encrypted)"
    pushes the row wider than the viewport, so the whole page widens.
 2. Bottom tab bar: primary tab label "Interview Studio" wraps to two lines and looks cramped.
 

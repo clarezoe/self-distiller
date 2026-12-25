@@ -4,7 +4,7 @@
 #
 # Usage:  bash deploy/redeploy.sh
 set -euo pipefail
-SSH_HOST="${SSH_HOST:-feifeiecom}"
+SSH_HOST="${SSH_HOST:-my-vps}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "Syncing source → $SSH_HOST:/opt/distill-src …"
@@ -28,4 +28,4 @@ ssh -o ConnectTimeout=8 "$SSH_HOST" '
 
 echo "Rolling app service…"
 ssh -o ConnectTimeout=8 "$SSH_HOST" 'docker service update --force --image distill-app:latest distill_app >/dev/null 2>&1 && echo rolled'
-echo "Done. Verify: https://distill.feifeiecom.com"
+echo "Done. Verify: https://distill.example.com"
